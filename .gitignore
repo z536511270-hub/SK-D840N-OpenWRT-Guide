@@ -1,0 +1,46 @@
+# 公开发布包 · 排除规则
+#
+# 这些文件含设备唯一身份、校准数据、宽带凭据或调试输出，
+# 一律不要进公开仓库，也不要上传到论坛/网盘。
+
+# 固件二进制与备份（体积大 + 含设备身份）
+*.bin
+*.itb
+*.img
+*.jffs2
+*.zip
+*.tar
+*.gz
+firmware/
+backup/
+backup*/
+calib_extract/
+rootfs_extract/
+SHA256SUMS.txt
+
+# 调试输出（可能含 SN / MAC / 账号 / IP）
+*_out_*.txt
+bootlog_*.txt
+uboot_out_*.txt
+shell_out_*.txt
+*.log
+
+# 标签 / SN / 二维码截图
+sn_*.png
+label_*.png
+qr_*.png
+model_*.png
+*_zoom.png
+
+# 本地环境
+__pycache__/
+*.pyc
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 个人凭据文件（如有）
+*credential*
+*password*
+secrets.*

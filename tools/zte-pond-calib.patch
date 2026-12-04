@@ -1,0 +1,41 @@
+# /etc/init.d/zte-pond 校准补丁 · 示例
+#
+# ⚠️ 这是「插入位置示意」，不是可以直接 patch -p1 的严格 diff。
+#    不同固件版本的 init 脚本、状态变量名可能不同，请对照你设备上的实际文件手工插入这两处。
+#
+# 目的：
+#   1) 让 zte-core 从持久目录 /etc/zte-pon-calib 读取光模块 BOSA 校准数据
+#      （新 DTB 把 mtd 标成 read-only，校准写不回 flash，只能走这条路）
+#   2) 每次开机清掉校准状态，强制重新校准，保证断电重启后自动恢复
+#
+# 前置：把从你自己备份解出的校准文件放好
+#   mkdir -p /etc/zte-pon-calib/GN28L95_datas/
+#   cp UX3361.ini       /etc/zte-pon-calib/GN28L95_datas/
+#   cp BOB_CHIP_SELECT  /etc/zte-pon-calib/GN28L95_datas/   # 值需与 live_chip 匹配
+#
+# 验证：
+#   /etc/init.d/zte-pond restart
+#   zte-ponctl status   -> calib_status=applied
+#   zte-ponctl ddm      -> RX/TX/Bias 为真实读数，不是 -40dBm / 0mA
+#
+# ⚠️ 升级或重刷固件后这两处会被覆盖，注册不上时先检查它们还在不在。
+
+--- a/etc/init.d/zte-pond
++++ b/etc/init.d/zte-pond
+@@ -1,5 +1,8 @@
+ #!/bin/sh /etc/rc.common
++# >>> 校准补丁 ①：从持久目录加载 BOSA 校准
++export ZTE_CALIB_MOCK_DIR=/etc/zte-pon-calib
++# <<< 校准补丁 ①
+
+ START=80
+ ...
+@@
+ start_service() {
++    # >>> 校准补丁 ②：每次开机强制重新校准（/var 是 tmpfs，状态断电归零）
++    rm -f "$CALIB_STATE"
++    zte-pon-calibrate --force
++    # <<< 校准补丁 ②
++
+     ...原有启动逻辑保持不变...
+ }

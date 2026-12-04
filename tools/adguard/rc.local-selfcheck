@@ -1,0 +1,44 @@
+#!/bin/sh
+# /etc/rc.local 片段 · AdGuard 开机自检安全阀
+#
+# 目的：只有确认 127.0.0.1:5353 真的在监听，才把 dnsmasq 上游切到 AdGuard；
+#       AdGuard 起不来就保持/回退运营商 DNS —— 绝不让全家断网。
+#
+# ⚠️ 这是骨架，按你设备的实际配置调整：
+#   · 有些固件没有 netstat，用 `ss -lnt` 代替
+#   · uci 段号 dhcp.@dnsmasq[0] 若不同请改
+#   · ISP DNS 由 PPPoE peerdns 自动写入，通常不需要手填
+#   · 确保 /etc/rc.local 有可执行权限且被开机调用
+
+AGH_PORT=5353
+AGH_FORWARD="127.0.0.1#5353"
+LOG_TAG=adguard-selfcheck
+
+listen_ok() {
+    netstat -lnt 2>/dev/null | grep -q ":$AGH_PORT " && return 0
+    ss -lnt 2>/dev/null | grep -q ":$AGH_PORT " && return 0
+    return 1
+}
+
+# 等 AdGuard 起来，最多约 60 秒
+i=0
+while [ "$i" -lt 30 ]; do
+    listen_ok && break
+    sleep 2
+    i=$((i + 1))
+done
+
+if listen_ok; then
+    uci set dhcp.@dnsmasq[0].server="$AGH_FORWARD"
+    uci commit dhcp
+    /etc/init.d/dnsmasq restart
+    logger -t "$LOG_TAG" "5353 已监听，DNS 上游切到 AdGuard"
+else
+    # 删掉转发，dnsmasq 回落到 PPPoE peerdns / 运营商 DNS
+    uci -q delete dhcp.@dnsmasq[0].server
+    uci commit dhcp
+    /etc/init.d/dnsmasq restart
+    logger -t "$LOG_TAG" "AdGuard 未启动，回退运营商 DNS，保证不断网"
+fi
+
+exit 0

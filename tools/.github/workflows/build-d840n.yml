@@ -1,0 +1,84 @@
+name: Build ZWRT SK-D840N Firmware
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build skyworth_sk-d840n
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y --no-install-recommends \
+            ack antlr3 asciidoc autoconf automake autopoint binutils bison build-essential \
+            bzip2 ccache clang cmake cpio curl device-tree-compiler ecj fastjar flex gawk \
+            gettext gcc-multilib g++-multilib git gnutls-dev gperf haveged help2man intltool \
+            lib32gcc-s1 libc6-dev-i386 libelf-dev libglib2.0-dev libgmp3-dev libltdl-dev \
+            libmpc-dev libmpfr-dev libncurses-dev libpython3-dev libreadline-dev libssl-dev \
+            libtool libyaml-dev libz-dev lld llvm lrzsz mkisofs msmtp nano ninja-build \
+            p7zip p7zip-full patch pkgconf python3 python3-pip python3-ply python3-docutils \
+            qemu-utils re2c rsync scons squashfs-tools subversion swig texinfo uglifyjs \
+            unzip vim wget xmlto xxd zlib1g-dev zstd
+
+      - name: Restore ccache
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: zwrt-d840n-ccache-${{ github.run_id }}
+          restore-keys: zwrt-d840n-ccache-
+
+      - name: Configure for SK-D840N
+        run: |
+          cat > .config <<'EOF'
+          CONFIG_TARGET_zte=y
+          CONFIG_TARGET_zte_zx279133=y
+          CONFIG_TARGET_zte_zx279133_DEVICE_skyworth_sk-d840n=y
+          CONFIG_CCACHE=y
+          CONFIG_CCACHE_DIR=".ccache"
+          EOF
+          sed -i 's/^          //' .config
+          cat .config
+
+      - name: Init feeds
+        run: |
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+
+      - name: Defconfig
+        run: |
+          make defconfig
+          grep -E 'DEVICE_skyworth_sk-d840n|kmod-zte-npu-pon|zte-pon-tools|luci-app-zte-pon' .config | head -20
+
+      - name: Download sources
+        run: make download -j8
+
+      - name: Build firmware
+        run: |
+          export CCACHE_DIR="$GITHUB_WORKSPACE/.ccache"
+          make -j$(nproc) || make -j1 V=s
+
+      - name: List artifacts
+        run: |
+          echo "=== built images ==="
+          ls -lh bin/targets/zte/zx279133/ 2>/dev/null || true
+          find bin/targets/zte/zx279133/ -maxdepth 1 -type f 2>/dev/null | head -50
+
+      - name: Upload SK-D840N firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZWRT-SK-D840N-firmware
+          path: |
+            bin/targets/zte/zx279133/*
+          if-no-files-found: warn
+          retention-days: 90

@@ -1,0 +1,15 @@
+# AdGuard Home 最小配置
+#
+# 只写这两段，其余让 AdGuard 首次启动时自己生成。
+# 手写完整 yaml 极易踩坑：时间字段类型错、bootstrap_dns 被生成成
+#   "- - 223.5.5.5" 这种非法结构、shell 里 \n 被吃成 /n。
+#
+# 关键：AdGuard 只监听 127.0.0.1:5353，不抢 53 端口；
+#       dnsmasq 继续占 53 并管 DHCP，把上游转发到 127.0.0.1#5353。
+#
+http:
+  address: 0.0.0.0:3000
+dns:
+  bind_hosts:
+    - 127.0.0.1
+  port: 5353
