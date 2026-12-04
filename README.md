@@ -105,6 +105,17 @@
 
 ---
 
+## 项目地址与固件下载
+
+- **教程仓库**：https://github.com/z536511270-hub/SK-D840N-OpenWRT-Guide
+- **固件 Release（v1.0）**：https://github.com/z536511270-hub/SK-D840N-OpenWRT-Guide/releases/tag/v1.0
+- **固件直链**：https://github.com/z536511270-hub/SK-D840N-OpenWRT-Guide/releases/download/v1.0/ZWRT-SK-D840N-firmware.zip
+- 打包 zip SHA256：`7950c53527d8865c3c985e4ab1e5eaa1a7ae668d682fcf85f196227667ce93f9`（下载后先校验）
+
+> 该固件是本次云端编译的产物，只对应 SK-D840N 的 `skyworth_sk-d840n` profile。不同硬件批次或不同源码版本，请按 [02-固件获取与编译.md](docs/02-固件获取与编译.md) 自己编译一次，别直接拿别人的包刷。
+
+---
+
 ## 固件产物校验值（仅本次构建参考）
 
 不同时间编译的产物哈希会变，**只用来确认「你下载的包没坏」，不要拿它去比对别人的构建**。
